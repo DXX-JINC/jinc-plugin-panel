@@ -140,9 +140,14 @@ internal sealed class OptionalPackage(string root, PluginSpec spec)
         finally { File.Delete(temp); }
     }
 
-    internal static PluginSpec Install(string directory, string source, PluginSpec? expected = null)
+    internal static PluginSpec Install(string directory, string source, PluginSpec? expected = null, Version? requiredVersion = null, string? requiredHash = null)
     {
         byte[] bytes = Verify(source, out var found, out var version);
+        if (requiredVersion != null && (version != requiredVersion || version <= BaseVersion ||
+            Convert.ToHexString(SHA256.HashData(bytes)) != requiredHash))
+        {
+            throw new InvalidDataException("签名包版本或校验值与市场目录不符。");
+        }
         if ((found == Panel && expected != Panel) || (expected != null && expected != found)) throw new InvalidDataException("请选择对应插件的更新包。");
         var package = new OptionalPackage(directory, found);
         bool disabled = package.Installed && !package.Enabled;

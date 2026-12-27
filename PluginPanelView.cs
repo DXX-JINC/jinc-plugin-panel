@@ -18,6 +18,114 @@ public sealed class PluginPanelView
         var status = new TextBlock { TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap };
         var install = new Button { Content = "安装本地插件" };
         var list = new StackPanel { Spacing = 12 };
+        var market = new StackPanel { Spacing = 8 };
+        var marketHost = new ContentControl { Content = market, HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch };
+        var listHost = new ContentControl { Content = list, HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch };
+        var checkMarket = new Button { Content = "检查插件市场" };
+        var cancel = new Button { Content = "取消", IsEnabled = false };
+        var progress = new ProgressBar { Maximum = 100, Visibility = Microsoft.UI.Xaml.Visibility.Collapsed };
+        var info = new TextBlock { TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap };
+        string autoFile = Path.Combine(root, "market-auto.enabled");
+        var auto = new CheckBox { Content = "打开设置时自动检查并更新已启用的插件和面板", IsChecked = File.Exists(autoFile) };
+        var feed = new List<MarketItem>();
+        var running = typeof(PluginPanelView).Assembly.GetName().Version!;
+        var currentPanel = new Version(running.Major, running.Minor, running.Build);
+        CancellationTokenSource? pending = null;
+        cancel.Click += (_, _) => pending?.Cancel();
+        panel.Unloaded += (_, _) => pending?.Cancel();
+        auto.Click += (_, _) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(root);
+                if (auto.IsChecked == true) File.WriteAllText(autoFile, "1");
+                else File.Delete(autoFile);
+                info.Text = auto.IsChecked == true ? "下次加载面板时生效。不会自动安装新插件。" : "已关闭自动更新。";
+            }
+            catch (Exception ex) { auto.IsChecked = File.Exists(autoFile); info.Text = ex.Message; }
+        };
+        bool Available(MarketItem item, bool automatic)
+        {
+            var target = new OptionalPackage(root, item.Spec);
+            if (automatic && (!target.Enabled || target.Legacy)) return false;
+            if (item.Spec == OptionalPackage.Panel && item.Version <= currentPanel) return false;
+            return !target.Installed || target.Legacy || target.Current() < item.Version;
+        }
+        void ShowMarket()
+        {
+            market.Children.Clear();
+            foreach (var item in feed.OrderByDescending(x => new OptionalPackage(root, x.Spec).Installed))
+            {
+                try
+                {
+                    if (!Available(item, false)) continue;
+                    bool installed = new OptionalPackage(root, item.Spec).Installed;
+                    string verb = installed ? "在线更新" : "在线安装";
+                    var button = new Button { Content = $"{verb}  ·  {item.Spec.Title}  {item.Version}" };
+                    button.Click += async (_, _) => await RunMarket(item, false);
+                    market.Children.Add(button);
+                }
+                catch (Exception) { market.Children.Add(new TextBlock { Text = item.Spec.Title + " 本地校验异常，请先修复。" }); }
+            }
+        }
+        async Task RunMarket(MarketItem? selected, bool automatic)
+        {
+            if (pending != null) return;
+            using var operation = new CancellationTokenSource();
+            pending = operation;
+            checkMarket.IsEnabled = marketHost.IsEnabled = install.IsEnabled = auto.IsEnabled = listHost.IsEnabled = false;
+            cancel.IsEnabled = true;
+            progress.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+            progress.IsIndeterminate = true;
+            int count = 0;
+            bool restart = false;
+            try
+            {
+                if (selected == null)
+                {
+                    info.Text = "正在获取插件市场目录…";
+                    feed = await MarketItem.Fetch(operation.Token);
+                    operation.Token.ThrowIfCancellationRequested();
+                    ShowMarket();
+                    info.Text = $"市场收录 {feed.Count - 1} 个普通插件。可安装或更新的项目共 {market.Children.Count} 个。";
+                    if (!automatic) return;
+                }
+                foreach (var item in feed)
+                {
+                    if (selected != null && selected != item) continue;
+                    if (!Available(item, automatic)) continue;
+                    info.Text = $"正在下载 {item.Spec.Title} {item.Version}…";
+                    progress.IsIndeterminate = false;
+                    progress.Value = 0;
+                    var reporter = new Progress<double>(v => { if (pending == operation) progress.Value = v; });
+                    await item.Apply(root, reporter, operation.Token);
+                    _pluginAssemblies.Remove(item.Spec.Id);
+                    count++;
+                    restart |= item.Spec == OptionalPackage.Panel;
+                }
+                info.Text = count == 0 ? "没有需要更新的已启用项目。" : $"已完成 {count} 项安装或更新。";
+            }
+            catch (OperationCanceledException) { info.Text = operation.IsCancellationRequested ? "已取消后续下载。" : "网络超时，请重试。"; }
+            catch (HttpRequestException) { info.Text = "暂时无法连接 GitHub。仍可使用本地安装。"; }
+            catch (Exception ex) { info.Text = "未完成全部操作。" + ex.Message; }
+            finally
+            {
+                pending = null;
+                checkMarket.IsEnabled = marketHost.IsEnabled = install.IsEnabled = auto.IsEnabled = listHost.IsEnabled = true;
+                cancel.IsEnabled = false;
+                progress.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+                if (count > 0) Refresh();
+                if (restart) info.Text += " 关闭并重新打开设置以加载新面板。";
+            }
+        }
+        checkMarket.Click += async (_, _) => await RunMarket(null, false);
+        bool checkedOnce = false;
+        panel.Loaded += async (_, _) =>
+        {
+            if (checkedOnce || auto.IsChecked != true) return;
+            checkedOnce = true;
+            await RunMarket(null, true);
+        };
         void Change(Action action)
         {
             try { action(); Refresh(); }
@@ -26,6 +134,7 @@ public sealed class PluginPanelView
         void Refresh()
         {
             status.Text = "选择配套的 .jincplugin 文件安装。停用或卸载前请先保存编辑。";
+            ShowMarket();
             list.Children.Clear();
             foreach (var spec in OptionalPackage.ListPlugins(root))
             {
@@ -134,9 +243,18 @@ public sealed class PluginPanelView
                 finally { check.IsEnabled = true; }
             };
         }
-        panel.Children.Add(install);
+        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        toolbar.Children.Add(checkMarket);
+        toolbar.Children.Add(install);
+        toolbar.Children.Add(cancel);
+        panel.Children.Add(toolbar);
+        panel.Children.Add(auto);
+        panel.Children.Add(progress);
+        panel.Children.Add(info);
+        panel.Children.Add(marketHost);
+        panel.Children.Add(ProjectLink("插件许愿墙 · 提交建议", "https://github.com/DXX-JINC/jinc-plugins/issues/new?template=plugin-request.md", status));
         panel.Children.Add(status);
-        panel.Children.Add(list);
+        panel.Children.Add(listHost);
         static Button ProjectLink(string title, string url, TextBlock message)
         {
             var link = new Button { Content = title };
