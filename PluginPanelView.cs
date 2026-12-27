@@ -5,11 +5,6 @@ namespace Jinc.Settings;
 
 public sealed class PluginPanelView
 {
-    private static readonly HttpClient PluginUpdatesClient = new(new HttpClientHandler { AllowAutoRedirect = false })
-    {
-        Timeout = TimeSpan.FromSeconds(12),
-        MaxResponseContentBufferSize = 1048576
-    };
     private readonly Dictionary<string, Assembly> _pluginAssemblies = new(StringComparer.Ordinal);
 
     public StackPanel Create(string root, Microsoft.UI.WindowId windowId)
@@ -213,10 +208,11 @@ public sealed class PluginPanelView
         void AddProject(StackPanel parent, string project)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            var check = new Button { Content = "检查更新" };
+            var check = new Button { Content = "检查上游版本" };
             var info = new TextBlock { TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap, Visibility = Microsoft.UI.Xaml.Visibility.Collapsed };
             row.Children.Add(ProjectLink("查看项目", "https://github.com/" + project, status));
             row.Children.Add(check);
+            row.Children.Add(ProjectLink("发行页", "https://github.com/" + project + "/releases", status));
             parent.Children.Add(row);
             parent.Children.Add(info);
             check.Click += async (_, _) =>
@@ -226,18 +222,7 @@ public sealed class PluginPanelView
                 info.Text = "正在检查上游发布…";
                 try
                 {
-                    using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{project}/releases/latest");
-                    request.Headers.UserAgent.ParseAdd("JincDesktop/0.2");
-                    using var response = await PluginUpdatesClient.SendAsync(request);
-                    if ((int)response.StatusCode is 403 or 429)
-                    {
-                        info.Text = "GitHub 暂时限制了请求。请稍后重试，或点“查看项目”查看 Releases。";
-                        return;
-                    }
-                    response.EnsureSuccessStatusCode();
-                    using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                    string tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-                    info.Text = $"{project} 上游最新发布为 {tag}。桌面插件需使用单独适配的签名包。";
+                    info.Text = await UpstreamRelease.Check(project);
                 }
                 catch (Exception) { info.Text = "暂时无法读取发布信息，请检查网络或点击“查看项目”。"; }
                 finally { check.IsEnabled = true; }
