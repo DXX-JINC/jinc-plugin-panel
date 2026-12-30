@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Jinc.Settings;
 
-public sealed class PluginPanelView
+public sealed partial class PluginPanelView
 {
     private readonly Dictionary<string, (AssemblyLoadContext Context, StackPanel Slot)> _opened = new(StringComparer.Ordinal);
 
@@ -28,7 +28,7 @@ public sealed class PluginPanelView
         var install = new Button { Content = "安装本地插件" };
         var list = new StackPanel { Spacing = 12 };
         var section = new ComboBox { MinWidth = 152 };
-        foreach (string title in new[] { "已安装", "插件市场", "可用更新", "残留数据" }) section.Items.Add(title);
+        foreach (string title in new[] { "已安装", "插件市场", "可用更新", "残留数据", "开发者" }) section.Items.Add(title);
         section.SelectedIndex = 0;
         var market = new StackPanel { Spacing = 8 };
         var marketHost = new ContentControl { Content = market, HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch };
@@ -65,7 +65,7 @@ public sealed class PluginPanelView
         bool offline = false;
         string preferred = MarketItem.Primary;
         var feed = new List<MarketItem>();
-        var running = new Version(0, 2, 4);
+        var running = new Version(0, 2, 5);
         var currentPanel = new Version(running.Major, running.Minor, running.Build);
         CancellationTokenSource? pending = null;
         cancel.Click += (_, _) => pending?.Cancel();
@@ -237,6 +237,9 @@ public sealed class PluginPanelView
             ShowMarket();
             ReleaseViews();
             list.Children.Clear();
+            try { CommunitySection(root, section.SelectedIndex, list, status, Refresh, mirrors, windowId); }
+            catch (Exception e) { list.Children.Add(Line("社区数据读取失败 · " + e.Message)); }
+            if (section.SelectedIndex == 4) return;
             if (section.SelectedIndex == 3)
             {
                 status.Text = "仅列出已卸载插件保留的本地数据。清理后无法恢复。";
@@ -337,6 +340,15 @@ public sealed class PluginPanelView
                 picker.FileTypeFilter.Add(".jincplugin");
                 var result = await picker.PickSingleFileAsync();
                 if (result == null) return;
+                if (expected == null && new FileInfo(result.Path).Length <= 32768)
+                {
+                    byte[] bytes = CommunityStore.ReadFile(result.Path, 32768);
+                    if (!System.Text.Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 5)).StartsWith("JINC0"))
+                    {
+                        if (await Preview(panel, root, bytes)) { section.SelectedIndex = 0; Refresh(); status.Text = "已安装，请重新打开相应菜单查看。"; }
+                        return;
+                    }
+                }
                 var selected = OptionalPackage.Install(root, result.Path, expected);
                 section.SelectedIndex = 0;
                 Refresh();

@@ -2,7 +2,7 @@
 
 jinc 桌面的 WinUI 插件管理组件。可以查看已安装插件、安装本地包、启用或停用插件、保留数据卸载，以及查看 Octans 和 AirFlash 的上游发布版本。面板与桌面分别维护版本号。
 
-**当前源码版本为 0.2.4。** 面板需要支持“更新面板”的 jinc 桌面宿主。只显示“安装本地插件”的早期 0.2.0 测试版需要先更新宿主。面板无法独立启动。
+**当前源码版本为 0.2.5。** 面板需要 0.2.5 或更新的 jinc 桌面宿主。只显示“安装本地插件”的早期 0.2.0 测试版需要先更新宿主。面板无法独立启动。
 
 ## 使用
 
@@ -68,3 +68,7 @@ dotnet build PluginPanel.csproj -c Release --no-restore
 维护者为 [JINC（DXX-JINC）](https://github.com/DXX-JINC)。本组件从 jinc 桌面拆分，源自拾壹0x7f 的 [Vitro Desktop](https://github.com/shiyi-0x7f/vitro-desktop/commit/323300a5cb17310794d2c67fb9a09a7b8f1f19ce)。2026-12-27 的修改包括独立面板、插件管理、签名包识别与上游版本检查。
 
 本项目使用 [GNU AGPL-3.0-only](LICENSE)。保留[原作者和 Atrium Desktop 的版权、许可及致谢](ACKNOWLEDGMENTS.md)。致谢文件中提及的完整桌面资源并未随此仓库分发。另见[构建依赖](DEPENDENCIES.md)和[贡献指南](CONTRIBUTING.md)。
+
+## 社区插件
+
+卡片 API 1 允许本地导入未签名或开发者签名的声明式文字卡片。只授权需要展示的位置。菜单和控制中心重新打开后查看，便笺填写 @jinc。官方二进制组件继续强制验签。社区更新由用户确认，未签名卡片无法验证作者。市场目录需要维护者审核签名。

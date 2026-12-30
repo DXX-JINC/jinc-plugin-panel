@@ -199,7 +199,7 @@ internal sealed class OptionalPackage(string root, PluginSpec spec)
         {
             var current = package.Current();
             // Only the manual panel picker can reinstall a signed development build.
-            bool repair = found == Panel && expected == Panel && requiredVersion == null && version == new Version(0, 2, 4);
+            bool repair = found == Panel && expected == Panel && requiredVersion == null && version == new Version(0, 2, 5);
             if (version < current || (version == current && !repair))
             {
                 throw new InvalidDataException("已安装相同或更新的版本。");
