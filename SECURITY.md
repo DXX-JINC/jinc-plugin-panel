@@ -8,4 +8,4 @@
 
 若发现安全问题，请在仓库启用 GitHub 私密漏洞报告后使用该入口。尚未启用时，可先在 Issues 请求维护者提供私密联系渠道。请勿公开敏感复现细节、密钥、令牌、用户路径、设备编号或原始日志。
 
-点击“检查插件市场”或启用自动更新会读取 raw.githubusercontent.com 的公开目录。下载仅允许 DXX-JINC 的 jinc-plugins 和 jinc-plugin-panel 指定发行路径及受支持的 GitHub 附件跳转。联网失败不会禁用本地安装。取消仅中止尚未完成的下载。
+点击“检查插件市场”或启用自动更新会读取 raw.githubusercontent.com 的公开目录。目录中的下载地址必须符合 DXX-JINC 的指定发行路径。启用备用源后，程序也可能向用户配置的 HTTPS 目录请求目录和安装包，站点可获知 IP、请求时间及文件名。只使用可信站点。目录未单独签名，站点可以隐藏版本或返回过期数据。安装前仍核验包大小、哈希、签名、标识和版本。线路写入 PluginCenter/market-mirrors.txt，目录缓存写入 PluginCenter/Cache/catalog-v1.json。联网失败不会禁用本地安装。取消仅中止尚未完成的下载。
