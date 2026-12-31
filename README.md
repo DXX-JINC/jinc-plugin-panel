@@ -1,8 +1,8 @@
-# jinc 插件面板 0.2.5
+# jinc 插件面板 0.2.6
 
-**[jinc 桌面 0.2.5](https://github.com/DXX-JINC/jinc-desktop/releases/tag/v0.2.5) 已内置本版面板。** 如果你使用旧版桌面，请先升级桌面。面板不能单独启动。
+**[jinc 桌面 0.2.6](https://github.com/DXX-JINC/jinc-desktop/releases/tag/v0.2.6) 已内置本版面板。** 如果你使用旧版桌面，请先升级桌面。面板不能单独启动。
 
-[面板发行页](https://github.com/DXX-JINC/jinc-plugin-panel/releases/tag/v0.2.5) · [插件市场](https://github.com/DXX-JINC/jinc-plugins/) · [上架审核](https://github.com/DXX-JINC/jinc-plugins/blob/main/REVIEW.md)
+[面板发行页](https://github.com/DXX-JINC/jinc-plugin-panel/releases/tag/v0.2.6) · [插件市场](https://github.com/DXX-JINC/jinc-plugins/) · [上架审核](https://github.com/DXX-JINC/jinc-plugins/blob/main/REVIEW.md)
 
 ## 使用社区卡片
 
@@ -42,7 +42,7 @@
 
 ## 在线插件市场
 
-官方插件使用“检查插件市场”，社区卡片使用“检查社区更新”。旧版目录保留兼容面板信息。桌面 0.2.5 用户不需要安装旧面板。官方插件目录位于 [jinc-plugins](https://github.com/DXX-JINC/jinc-plugins)，只显示适用的新版或可安装项目。面板自身更新后请重新打开设置。检查市场不等于检查上游项目。
+官方插件使用“检查插件市场”，社区卡片使用“检查社区更新”。旧版目录保留兼容面板信息。桌面 0.2.6 用户不需要安装旧面板。官方插件目录位于 [jinc-plugins](https://github.com/DXX-JINC/jinc-plugins)，只显示适用的新版或可安装项目。面板自身更新后请重新打开设置。检查市场不等于检查上游项目。
 
 以下自动更新和下载规则适用于官方组件。自动更新默认关闭。开启后，面板首次加载时尝试更新已启用且非旧版兼容的项目和面板。不会自动安装新项目，停用项可以手动更新。下载可取消，已完成的项目保留。切换或更新前请保存编辑。
 
@@ -77,3 +77,7 @@ dotnet build PluginPanel.csproj -c Release --no-restore
 维护者为 [JINC（DXX-JINC）](https://github.com/DXX-JINC)。本组件从 jinc 桌面拆分，源自拾壹0x7f 的 [Vitro Desktop](https://github.com/shiyi-0x7f/vitro-desktop/commit/323300a5cb17310794d2c67fb9a09a7b8f1f19ce)。2026-12-27 的修改包括独立面板、插件管理、签名包识别与上游版本检查。
 
 本项目使用 [GNU AGPL-3.0-only](LICENSE)。保留[原作者和 Atrium Desktop 的版权、许可及致谢](ACKNOWLEDGMENTS.md)。致谢文件中提及的完整桌面资源并未随此仓库分发。另见[构建依赖](DEPENDENCIES.md)和[贡献指南](CONTRIBUTING.md)。
+
+
+## 本地二进制插件
+[本地二进制扩展与信任规则](BINARY-API.md)。示例和开发工具命令适用于完整源码工作区。官方市场仍仅接受 JINC 签名。
