@@ -28,7 +28,7 @@ public sealed partial class PluginPanelView
         var install = new Button { Content = "安装本地插件" };
         var list = new StackPanel { Spacing = 12 };
         var section = new ComboBox { MinWidth = 152 };
-        foreach (string title in new[] { "已安装", "插件市场", "可用更新", "残留数据", "开发者" }) section.Items.Add(title);
+        foreach (string title in new[] { "已安装", "插件市场", "可用更新", "残留数据", "开发者", "本地二进制插件" }) section.Items.Add(title);
         section.SelectedIndex = 0;
         var market = new StackPanel { Spacing = 8 };
         var marketHost = new ContentControl { Content = market, HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch };
@@ -65,7 +65,7 @@ public sealed partial class PluginPanelView
         bool offline = false;
         string preferred = MarketItem.Primary;
         var feed = new List<MarketItem>();
-        var running = new Version(0, 2, 5);
+        var running = new Version(0, 2, 6);
         var currentPanel = new Version(running.Major, running.Minor, running.Build);
         CancellationTokenSource? pending = null;
         cancel.Click += (_, _) => pending?.Cancel();
@@ -237,6 +237,11 @@ public sealed partial class PluginPanelView
             ShowMarket();
             ReleaseViews();
             list.Children.Clear();
+            if (section.SelectedIndex == 5)
+            {
+                BinarySection(root, list, status, Refresh, windowId);
+                return;
+            }
             try { CommunitySection(root, section.SelectedIndex, list, status, Refresh, mirrors, windowId); }
             catch (Exception e) { list.Children.Add(Line("社区数据读取失败 · " + e.Message)); }
             if (section.SelectedIndex == 4) return;
